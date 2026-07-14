@@ -1,0 +1,36 @@
+name: 'Setup Lux CLI'
+description: 'Install the Lux CLI on the runner and add it to PATH.'
+branding:
+  icon: 'terminal'
+  color: 'purple'
+inputs:
+  version:
+    description: 'CLI version to install, e.g. "0.24.0". Default "latest".'
+    required: false
+    default: 'latest'
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Lux CLI
+      shell: bash
+      run: |
+        set -euo pipefail
+        VERSION='${{ inputs.version }}'
+        if [ "$VERSION" = "latest" ] || [ -z "$VERSION" ]; then
+          # install.sh resolves the latest cli-v* release and installs to /usr/local/bin.
+          curl -fsSL https://luxdb.dev/install.sh | sh
+        else
+          # Pinned version: download that release's binary directly (reproducible CI).
+          case "$(uname -s)-$(uname -m)" in
+            Linux-x86_64)  ART=lux-cli-linux-x86_64 ;;
+            Linux-aarch64) ART=lux-cli-linux-arm64 ;;
+            Darwin-arm64)  ART=lux-cli-macos-arm64 ;;
+            *) echo "Unsupported runner: $(uname -s)-$(uname -m)"; exit 1 ;;
+          esac
+          URL="https://github.com/lux-db/lux/releases/download/cli-v${VERSION}/${ART}.tar.gz"
+          echo "Downloading $URL"
+          curl -fsSL "$URL" | tar xz -C /tmp
+          sudo mv "/tmp/${ART}" /usr/local/bin/lux
+          sudo chmod +x /usr/local/bin/lux
+        fi
+        lux --version

@@ -1,0 +1,35 @@
+name: 'Lux Migrate'
+description: 'Apply pending Lux migrations to a Lux Cloud project in CI.'
+branding:
+  icon: 'database'
+  color: 'purple'
+inputs:
+  api-key:
+    description: 'Lux API key (lux_...). Store it as an encrypted GitHub Actions secret.'
+    required: true
+  project:
+    description: 'Project name, ID, or slug to apply migrations to.'
+    required: true
+  dir:
+    description: 'Directory containing .lux migration files.'
+    required: false
+    default: 'lux/migrations'
+  version:
+    description: 'Lux CLI version to install. Default "latest".'
+    required: false
+    default: 'latest'
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Lux CLI
+      uses: lux-db/actions/setup@v1
+      with:
+        version: ${{ inputs.version }}
+    - name: Apply migrations
+      shell: bash
+      env:
+        LUX_API_KEY: ${{ inputs.api-key }}
+      run: |
+        set -euo pipefail
+        lux login "$LUX_API_KEY"
+        lux migrate run '${{ inputs.project }}' --dir '${{ inputs.dir }}'
