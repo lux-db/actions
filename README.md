@@ -68,6 +68,17 @@ Print applied vs pending migrations, handy on pull requests to see drift.
     project: my-project
 ```
 
+Set `check: true` to turn it into a gate that **fails the job** when any
+migration is unapplied (needs CLI >= 0.25.0):
+
+```yaml
+- uses: lux-db/actions/migrate-status@v1
+  with:
+    api-key: ${{ secrets.LUX_API_KEY }}
+    project: my-project
+    check: true
+```
+
 ## `setup`
 
 Just install the CLI, then run any `lux` command yourself.

@@ -14,6 +14,10 @@ inputs:
     description: 'Directory containing .lux migration files.'
     required: false
     default: 'lux/migrations'
+  check:
+    description: 'Fail the job (exit non-zero) if any migration is unapplied. Use as a PR gate.'
+    required: false
+    default: 'false'
   version:
     description: 'Lux CLI version to install. Default "latest".'
     required: false
@@ -32,4 +36,6 @@ runs:
       run: |
         set -euo pipefail
         lux login "$LUX_API_KEY"
-        lux migrate status '${{ inputs.project }}' --dir '${{ inputs.dir }}'
+        CHECK=''
+        if [ "${{ inputs.check }}" = "true" ]; then CHECK='--check'; fi
+        lux migrate status '${{ inputs.project }}' --dir '${{ inputs.dir }}' $CHECK
