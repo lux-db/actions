@@ -1,0 +1,42 @@
+name: 'Lux Push Status'
+description: 'Check secret-free APNs and Web Push configuration health for a Lux Cloud project.'
+branding:
+  icon: 'send'
+  color: 'purple'
+inputs:
+  api-key:
+    description: 'Lux API key (lux_...). Store it as an encrypted GitHub Actions secret.'
+    required: true
+  project:
+    description: 'Project name, ID, or slug to inspect.'
+    required: true
+  app-id:
+    description: 'Push application ID.'
+    required: false
+    default: 'default'
+  check:
+    description: 'Fail when configured push credentials are unhealthy.'
+    required: false
+    default: 'true'
+  version:
+    description: 'Lux CLI version to install (must be >= 0.27.0). Default "latest".'
+    required: false
+    default: 'latest'
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Lux CLI
+      uses: lux-db/actions/setup@v1
+      with:
+        version: ${{ inputs.version }}
+    - name: Check push configuration
+      shell: bash
+      env:
+        LUX_TOKEN: ${{ inputs.api-key }}
+        LUX_ACTION_PROJECT: ${{ inputs.project }}
+        LUX_ACTION_APP_ID: ${{ inputs.app-id }}
+        LUX_ACTION_CHECK: ${{ inputs.check }}
+        LUX_ACTION_MIN_CLI_VERSION: '0.27.0'
+        LUX_ACTION_SCRIPT: ${{ github.action_path }}/../scripts/run-push-status.sh
+      run: |
+        bash "$LUX_ACTION_SCRIPT"

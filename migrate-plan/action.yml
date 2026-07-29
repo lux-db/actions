@@ -1,0 +1,37 @@
+name: 'Lux Migration Plan'
+description: 'Preview engine-owned Lux migration decisions without applying them.'
+branding:
+  icon: 'search'
+  color: 'purple'
+inputs:
+  api-key:
+    description: 'Lux API key (lux_...). Store it as an encrypted GitHub Actions secret.'
+    required: true
+  project:
+    description: 'Project name, ID, or slug to inspect.'
+    required: true
+  dir:
+    description: 'Directory containing .lux migration files.'
+    required: false
+    default: 'lux/migrations'
+  version:
+    description: 'Lux CLI version to install (must be >= 0.27.0). Default "latest".'
+    required: false
+    default: 'latest'
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Lux CLI
+      uses: lux-db/actions/setup@v1
+      with:
+        version: ${{ inputs.version }}
+    - name: Plan migrations
+      shell: bash
+      env:
+        LUX_TOKEN: ${{ inputs.api-key }}
+        LUX_ACTION_PROJECT: ${{ inputs.project }}
+        LUX_ACTION_MIGRATIONS_DIR: ${{ inputs.dir }}
+        LUX_ACTION_MIN_CLI_VERSION: '0.27.0'
+        LUX_ACTION_SCRIPT: ${{ github.action_path }}/../scripts/run-migrate-plan.sh
+      run: |
+        bash "$LUX_ACTION_SCRIPT"

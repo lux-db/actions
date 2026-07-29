@@ -13,24 +13,8 @@ runs:
   steps:
     - name: Install Lux CLI
       shell: bash
+      env:
+        LUX_ACTION_VERSION: ${{ inputs.version }}
+        LUX_ACTION_SCRIPT: ${{ github.action_path }}/../scripts/run-setup.sh
       run: |
-        set -euo pipefail
-        VERSION='${{ inputs.version }}'
-        if [ "$VERSION" = "latest" ] || [ -z "$VERSION" ]; then
-          # install.sh resolves the latest cli-v* release and installs to /usr/local/bin.
-          curl -fsSL https://luxdb.dev/install.sh | sh
-        else
-          # Pinned version: download that release's binary directly (reproducible CI).
-          case "$(uname -s)-$(uname -m)" in
-            Linux-x86_64)  ART=lux-cli-linux-x86_64 ;;
-            Linux-aarch64) ART=lux-cli-linux-arm64 ;;
-            Darwin-arm64)  ART=lux-cli-macos-arm64 ;;
-            *) echo "Unsupported runner: $(uname -s)-$(uname -m)"; exit 1 ;;
-          esac
-          URL="https://github.com/lux-db/lux/releases/download/cli-v${VERSION}/${ART}.tar.gz"
-          echo "Downloading $URL"
-          curl -fsSL "$URL" | tar xz -C /tmp
-          sudo mv "/tmp/${ART}" /usr/local/bin/lux
-          sudo chmod +x /usr/local/bin/lux
-        fi
-        lux --version
+        bash "$LUX_ACTION_SCRIPT"
