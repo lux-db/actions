@@ -1,0 +1,53 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install validators
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          tools_dir="$RUNNER_TEMP/action-tools"
+          mkdir -p "$tools_dir"
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            -o "$tools_dir/actionlint.tar.gz"
+          tar -xzf "$tools_dir/actionlint.tar.gz" -C "$tools_dir" actionlint
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            https://github.com/mpalmer/action-validator/releases/download/v0.9.0/action-validator_linux_amd64 \
+            -o "$tools_dir/action-validator"
+          chmod +x "$tools_dir/actionlint" "$tools_dir/action-validator"
+          echo "$tools_dir" >>"$GITHUB_PATH"
+
+      - name: Validate workflow and action metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          actionlint
+          while IFS= read -r action; do
+            action-validator "$action"
+          done < <(find . -mindepth 2 -maxdepth 2 -name action.yml -print | sort)
+
+      - name: Check shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/*.sh tests/*.sh
+          shellcheck scripts/*.sh tests/*.sh
+
+      - name: Run smoke tests
+        run: bash tests/smoke.sh

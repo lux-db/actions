@@ -19,7 +19,7 @@ inputs:
     required: false
     default: 'false'
   version:
-    description: 'Lux CLI version to install. Default "latest".'
+    description: 'Lux CLI version to install (must be >= 0.27.0). Default "latest".'
     required: false
     default: 'latest'
 runs:
@@ -32,10 +32,11 @@ runs:
     - name: Show migration status
       shell: bash
       env:
-        LUX_API_KEY: ${{ inputs.api-key }}
+        LUX_TOKEN: ${{ inputs.api-key }}
+        LUX_ACTION_PROJECT: ${{ inputs.project }}
+        LUX_ACTION_MIGRATIONS_DIR: ${{ inputs.dir }}
+        LUX_ACTION_CHECK: ${{ inputs.check }}
+        LUX_ACTION_MIN_CLI_VERSION: '0.27.0'
+        LUX_ACTION_SCRIPT: ${{ github.action_path }}/../scripts/run-migrate-status.sh
       run: |
-        set -euo pipefail
-        lux login "$LUX_API_KEY"
-        CHECK=''
-        if [ "${{ inputs.check }}" = "true" ]; then CHECK='--check'; fi
-        lux migrate status '${{ inputs.project }}' --dir '${{ inputs.dir }}' $CHECK
+        bash "$LUX_ACTION_SCRIPT"
